@@ -4,7 +4,8 @@ from PyQt6.QtWidgets import (
     QDateTimeEdit, QTextEdit, QDialogButtonBox,
     QMessageBox, QLabel, QTabWidget, QWidget,
     QTableWidget, QTableWidgetItem, QHBoxLayout,
-    QPushButton, QHeaderView
+    QPushButton, QHeaderView, QListWidget, QListWidgetItem,
+    QAbstractItemView, QFileDialog
 )
 from PyQt6.QtCore import QDateTime, Qt
 from PyQt6.QtGui import QFont
@@ -16,6 +17,7 @@ from app.services.exame_service import ExameService
 from app.services.pedido_exame_service import PedidoExameService
 from app.models.pedido_exame import StatusPedido
 from app.models.consulta import StatusConsulta
+from app.services.anexo_consulta_service import AnexoConsultaService
 
 
 class DialogConsulta(QDialog):
@@ -30,6 +32,7 @@ class DialogConsulta(QDialog):
         self.service_prescricao = PrescricaoService(db)
         self.service_exame      = ExameService(db)
         self.service_pedido     = PedidoExameService(db)
+        self.service_anexo      = AnexoConsultaService(db)
 
         db.expire_all()
 
@@ -61,6 +64,7 @@ class DialogConsulta(QDialog):
         self.tabs.addTab(self._aba_dados(),       "📋 Dados")
         self.tabs.addTab(self._aba_prescricoes(), "💊 Prescrições")
         self.tabs.addTab(self._aba_pedidos(),     "🧪 Pedidos de Exame")
+        self.tabs.addTab(self._aba_documentos(),  "📎 Documentos")
         layout.addWidget(self.tabs)
 
         # Faixa de confirmação pelo familiar
@@ -413,6 +417,95 @@ class DialogConsulta(QDialog):
         if resp == QMessageBox.StandardButton.Yes:
             self.service_pedido.deletar(pedido.id)
             self._carregar_pedidos()
+
+    # ── Aba Documentos (receitas, recomendações, atestados) ──
+    def _aba_documentos(self):
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+
+        aviso = QLabel("ℹ️ Receitas, recomendações, atestados etc. (PDF ou imagem). "
+                       "Salve a consulta antes de anexar.")
+        aviso.setStyleSheet("color: gray; font-size: 11px;")
+        aviso.setWordWrap(True)
+        layout.addWidget(aviso)
+
+        self.lista_anexos = QListWidget()
+        self.lista_anexos.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.lista_anexos.itemDoubleClicked.connect(self._abrir_anexo)
+        layout.addWidget(self.lista_anexos)
+
+        botoes = QHBoxLayout()
+        for texto, slot in (("📎 Anexar arquivo", self._anexar_arquivo),
+                            ("📂 Abrir", self._abrir_anexo),
+                            ("🗑️ Remover", self._remover_anexo)):
+            b = QPushButton(texto)
+            b.setFixedHeight(30)
+            b.clicked.connect(slot)
+            botoes.addWidget(b)
+        botoes.addStretch()
+        layout.addLayout(botoes)
+
+        self._recarregar_anexos()
+        return widget
+
+    def _recarregar_anexos(self):
+        self.lista_anexos.clear()
+        if not self.consulta:
+            return
+        for anexo in self.service_anexo.buscar_por_consulta(self.consulta.id):
+            icone = "📄" if anexo.tipo == "pdf" else "🖼️"
+            item = QListWidgetItem(f"{icone}  {anexo.nome}")
+            item.setData(Qt.ItemDataRole.UserRole, anexo)
+            self.lista_anexos.addItem(item)
+
+    def _anexar_arquivo(self):
+        if not self.consulta:
+            QMessageBox.information(self, "Atenção",
+                                    "Salve a consulta primeiro antes de anexar documentos.")
+            return
+        import os
+        caminhos, _ = QFileDialog.getOpenFileNames(
+            self, "Selecionar documentos", os.path.expanduser("~"),
+            "PDF e Imagens (*.pdf *.jpg *.jpeg *.png *.bmp *.tiff *.tif *.webp)"
+        )
+        if not caminhos:
+            return
+        paciente = self.consulta.paciente
+        try:
+            for caminho in caminhos:
+                self.service_anexo.anexar(
+                    consulta_id=self.consulta.id,
+                    paciente_id=self.consulta.paciente_id,
+                    paciente_nome=paciente.nome if paciente else "",
+                    caminho_origem=caminho,
+                )
+        except Exception as e:
+            QMessageBox.critical(self, "Erro ao anexar", str(e))
+        self._recarregar_anexos()
+
+    def _abrir_anexo(self, *_):
+        # Mesmo tratamento dos anexos de exame (nuvem ou arquivo local)
+        from app.ui.components.dialogs.dialog_exame import DialogExame
+        DialogExame._abrir_anexo(self)
+
+    def _remover_anexo(self):
+        item = self.lista_anexos.currentItem()
+        if not item:
+            QMessageBox.warning(self, "Atenção", "Selecione um documento para remover.")
+            return
+        anexo = item.data(Qt.ItemDataRole.UserRole)
+        resp = QMessageBox.question(
+            self, "Remover documento",
+            f"Remover '{anexo.nome}' desta consulta?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if resp != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.service_anexo.remover(anexo.id)
+        except Exception as e:
+            QMessageBox.critical(self, "Erro ao remover", str(e))
+        self._recarregar_anexos()
 
     # ── Salvar ─────────────────────────────────────────
     def _salvar(self):

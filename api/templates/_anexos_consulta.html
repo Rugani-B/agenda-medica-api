@@ -1,0 +1,18 @@
+{# Documentos anexados à consulta (receitas, recomendações...). Espera a variável `anexos`. #}
+{% if anexos %}
+<div class="modal-secao modal-indentado">
+  <div class="modal-secao-titulo modal-secao-titulo-sm">📎 Documentos</div>
+  <div class="modal-anexos">
+    {% for a in anexos %}
+    <a class="modal-anexo" href="/familia/anexo-consulta/{{ a.id }}" target="_blank" title="Abrir {{ a.nome }}">
+      <span class="modal-anexo-icone">
+        {% if a.ext == 'pdf' %}📕
+        {% elif a.ext in ['jpg','jpeg','png','gif','bmp','webp','tif','tiff'] %}🖼️
+        {% else %}📎{% endif %}
+      </span>
+      <span class="modal-anexo-nome">{{ a.nome }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

@@ -26,6 +26,7 @@ from app.models.adesao_tratamento import AdesaoTratamento, NivelAdesao
 from app.models.base_enums import StatusAgendamento
 from app.models.pedido_exame import PedidoExame
 from app.models.anexo_exame import AnexoExame
+from app.models.anexo_consulta import AnexoConsulta
 from app.models.usuario import Usuario, PerfilUsuario
 from app.models.usuario_paciente import UsuarioPaciente
 from app.models.consentimento import Consentimento
@@ -145,6 +146,12 @@ def _render(name: str, context: dict):
 def _primeiro_ultimo_nome(nome: str) -> str:
     partes = (nome or "").split()
     return f"{partes[0]} {partes[-1]}" if len(partes) > 2 else " ".join(partes)
+
+
+def _anexos_consulta(c) -> list[dict]:
+    return [{"id": a.id, "nome": a.nome,
+             "ext": a.nome.rsplit(".", 1)[-1].lower() if "." in a.nome else ""}
+            for a in c.anexos]
 
 
 def _seg_do_exame(pedido) -> str:
@@ -667,7 +674,7 @@ def detalhe_semana(
             "medico": _primeiro_ultimo_nome(c.medico.nome) if c.medico else "Médico n/i",
             "especialidade": c.medico.especialidade.nome if c.medico and c.medico.especialidade else "",
             "status": c.status.value, "observacoes": c.observacoes or "",
-            "pedidos": pedidos, "prescricoes": prescs,
+            "pedidos": pedidos, "prescricoes": prescs, "anexos": _anexos_consulta(c),
         })
 
     presc_ativas = [
@@ -716,7 +723,7 @@ def detalhe_consulta(
         "medico": _primeiro_ultimo_nome(c.medico.nome) if c.medico else "Médico n/i",
         "especialidade": c.medico.especialidade.nome if c.medico and c.medico.especialidade else "",
         "status": c.status.value, "observacoes": c.observacoes or "",
-        "pedidos": pedidos, "prescricoes": prescs,
+        "pedidos": pedidos, "prescricoes": prescs, "anexos": _anexos_consulta(c),
     }
     return _render("modal_consulta.html", {"consulta": dado})
 
@@ -781,8 +788,31 @@ def servir_anexo(
     exame = db.query(Exame).filter_by(id=anexo.exame_id).first()
     if not exame or exame.paciente_id != paciente_id:
         raise HTTPException(status_code=403)
+    return _responder_arquivo(anexo.caminho or "", anexo.nome)
 
-    caminho = anexo.caminho or ""
+
+@router.get("/anexo-consulta/{anexo_id}")
+def servir_anexo_consulta(
+    anexo_id: int,
+    session: str = Cookie(default=None),
+    db: Session = Depends(get_db),
+):
+    usuario = _get_usuario(session, db)
+    if not usuario:
+        return _login_redirect()
+    paciente_id = _get_paciente_id(usuario, db)
+
+    anexo = db.query(AnexoConsulta).filter_by(id=anexo_id).first()
+    if not anexo:
+        raise HTTPException(status_code=404)
+    consulta = db.query(Consulta).filter_by(id=anexo.consulta_id).first()
+    if not consulta or consulta.paciente_id != paciente_id:
+        raise HTTPException(status_code=403)
+    return _responder_arquivo(anexo.caminho or "", anexo.nome)
+
+
+def _responder_arquivo(caminho: str, nome: str):
+    """Redireciona para a nuvem (link assinado) ou entrega o arquivo de static/uploads."""
     if caminho.startswith("http"):
         if "cloudinary.com" in caminho:
             api_key    = os.getenv("CLOUDINARY_API_KEY", "")
@@ -830,7 +860,7 @@ def servir_anexo(
         )
     mt, _ = mimetypes.guess_type(fpath)
     return FileResponse(path=fpath, media_type=mt or "application/octet-stream",
-                        filename=anexo.nome)
+                        filename=nome)
 
 
 def _url_retorno(request: Request) -> str:

@@ -55,6 +55,8 @@
   </div>
   {% endif %}
 
+  {% with anexos = c.anexos %}{% include "_anexos_consulta.html" %}{% endwith %}
+
   {% if c.status not in ['realizada', 'cancelada'] %}
   <form method="post" action="/familia/consulta/{{ c.id }}/confirmar" style="margin-top:8px">
     <button type="submit" class="btn-acao btn-acao-sm">✔ Confirmar realização</button>

@@ -37,4 +37,9 @@ class Consulta(Base):
     prescricoes     = relationship("Prescricao",   back_populates="consulta", cascade="all, delete-orphan")
     exames          = relationship("Exame",         back_populates="consulta")
     pedidos_exame   = relationship("PedidoExame",  back_populates="consulta", cascade="all, delete-orphan")
+    anexos          = relationship("AnexoConsulta", back_populates="consulta",
+                                   cascade="all, delete-orphan", order_by="AnexoConsulta.criado_em")
 
+
+# Registra o modelo usado em Consulta.anexos (evita erro de mapeamento)
+from app.models.anexo_consulta import AnexoConsulta  # noqa: E402,F401
