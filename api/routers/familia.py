@@ -320,7 +320,7 @@ def _build_ano_calendarios(paciente_id: int, ano: int, db: Session) -> dict:
     ], key=lambda x: x["data_ord"], reverse=True)
 
     lista_exames = sorted([
-        {"seg": _segunda(e.data_hora.date()).isoformat(),
+        {"id": e.id, "seg": _segunda(e.data_hora.date()).isoformat(),
          "data": fmt_data(e.data_hora), "data_ord": e.data_hora.date().isoformat(),
          "tipo": e.tipo_exame.nome if e.tipo_exame else "Exame",
          "local": e.local.nome if e.local else "", "status": e.status.value,
@@ -735,6 +735,7 @@ def detalhe_consulta(
 @router.get("/semana-exames/{seg_str}", response_class=HTMLResponse)
 def detalhe_semana_exames(
     seg_str: str,
+    exame_id: int = Query(default=None),   # modo lista: só o exame clicado
     session: str = Cookie(default=None),
     db: Session = Depends(get_db),
 ):
@@ -753,6 +754,8 @@ def detalhe_semana_exames(
         Exame.paciente_id == paciente_id,
         Exame.data_hora >= seg, Exame.data_hora <= dom_fim,
     ).order_by(Exame.data_hora).all()
+    if exame_id:
+        exames = [e for e in exames if e.id == exame_id]
 
     dados = []
     for e in exames:
