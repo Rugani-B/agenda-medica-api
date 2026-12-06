@@ -313,7 +313,9 @@ def _build_ano_calendarios(paciente_id: int, ano: int, db: Session) -> dict:
          "data": fmt_data(c.data_hora), "data_ord": c.data_hora.date().isoformat(),
          "especialidade": c.medico.especialidade.nome if c.medico and c.medico.especialidade else "",
          "medico": _primeiro_ultimo_nome(c.medico.nome) if c.medico else "",
-         "status": c.status.value}
+         "status": c.status.value,
+         "n_presc": len(c.prescricoes), "n_exames": len(c.pedidos_exame),
+         "n_docs": len(c.anexos)}
         for c in consultas
     ], key=lambda x: x["data_ord"], reverse=True)
 

@@ -450,6 +450,16 @@ const LISTA_E = ANUAL.lista_exames    || [];
 
 function statusCor2(s) { return statusCor(s); }
 
+// "1 prescrição · 2 exames · 1 documento" (só o que existir)
+function contagensConsulta(item) {
+  const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+  const partes = [];
+  if (item.n_presc)  partes.push(plural(item.n_presc,  'prescrição', 'prescrições'));
+  if (item.n_exames) partes.push(plural(item.n_exames, 'exame', 'exames'));
+  if (item.n_docs)   partes.push(plural(item.n_docs,   'documento', 'documentos'));
+  return partes.join(' · ');
+}
+
 function buildLista(containerId, itens, tipo) {
   const el = document.getElementById(containerId);
   if (!itens.length) { el.innerHTML = '<p class="lista-vazia">Nenhum registro encontrado.</p>'; return; }
@@ -461,6 +471,7 @@ function buildLista(containerId, itens, tipo) {
         <span class="lista-status" style="color:${cor}">${item.status}</span>
         <span class="lista-nome">${item.especialidade || item.medico || 'Consulta'}</span>
         <span class="lista-medico">${item.medico && item.especialidade ? 'Dr(a). '+item.medico : ''}</span>
+        <span class="lista-contagens">${contagensConsulta(item)}</span>
       </div>`;
     } else {
       return `<div class="lista-item lista-item-e" onclick="abrirModal('/familia/semana-exames/${item.seg}')">
