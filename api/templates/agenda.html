@@ -479,6 +479,7 @@ function buildLista(containerId, itens, tipo) {
         <span class="lista-status" style="color:${cor}">${item.status}</span>
         <span class="lista-nome">${item.tipo}</span>
         <span class="lista-medico">${item.local || ''}</span>
+        <span class="lista-contagens">${item.n_docs ? item.n_docs + (item.n_docs === 1 ? ' documento' : ' documentos') : ''}</span>
       </div>`;
     }
   }).join('');

@@ -323,7 +323,8 @@ def _build_ano_calendarios(paciente_id: int, ano: int, db: Session) -> dict:
         {"seg": _segunda(e.data_hora.date()).isoformat(),
          "data": fmt_data(e.data_hora), "data_ord": e.data_hora.date().isoformat(),
          "tipo": e.tipo_exame.nome if e.tipo_exame else "Exame",
-         "local": e.local.nome if e.local else "", "status": e.status.value}
+         "local": e.local.nome if e.local else "", "status": e.status.value,
+         "n_docs": len(e.anexos)}
         for e in exames
     ], key=lambda x: x["data_ord"], reverse=True)
 
@@ -428,7 +429,8 @@ def _resumo_semana(paciente_id: int, db: Session) -> dict:
         "lista_exames": [
             {"data": e.data_hora.strftime("%a %d/%m %H:%M"),
              "tipo": e.tipo_exame.nome if e.tipo_exame else "Exame",
-             "local": e.local.nome if e.local else "", "status": e.status.value}
+             "local": e.local.nome if e.local else "", "status": e.status.value,
+         "n_docs": len(e.anexos)}
             for e in exames
         ],
         "lista_tratamentos": [

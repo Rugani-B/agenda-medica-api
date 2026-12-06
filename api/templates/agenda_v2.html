@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     body          { height: auto !important; overflow: auto !important; }
-    .v2-wrapper   { max-width: 1400px; margin: 0 auto; padding: 0 1rem 2rem; }
+    .v2-wrapper   { max-width: 1800px; margin: 0 auto; padding: 0 1rem 2rem; }
     .v2-toolbar   { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem;
                     padding: .75rem 0 1rem; border-bottom: 1px solid #e0e0e0; margin-bottom: 1.2rem; }
     .v2-toolbar .relatorio-bar { flex: 1; min-width: 280px; margin: 0; }
@@ -309,6 +309,7 @@ function buildLista(containerId, itens, tipo) {
         <span class="lista-status" style="color:${cor}">${item.status}</span>
         <span class="lista-nome">${item.tipo}</span>
         <span class="lista-medico">${item.local || ''}</span>
+        <span class="lista-contagens">${item.n_docs ? item.n_docs + (item.n_docs === 1 ? ' documento' : ' documentos') : ''}</span>
       </div>`;
     }
   }).join('');
