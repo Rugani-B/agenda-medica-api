@@ -24,7 +24,7 @@ from app.models.exame import Exame
 from app.models.prescricao import Prescricao
 from app.models.adesao_tratamento import AdesaoTratamento, NivelAdesao
 from app.models.base_enums import StatusAgendamento
-from app.models.pedido_exame import PedidoExame
+from app.models.pedido_exame import PedidoExame, StatusPedido
 from app.models.anexo_exame import AnexoExame
 from app.models.anexo_consulta import AnexoConsulta
 from app.models.usuario import Usuario, PerfilUsuario
@@ -327,6 +327,22 @@ def _build_ano_calendarios(paciente_id: int, ano: int, db: Session) -> dict:
          "n_docs": len(e.anexos)}
         for e in exames
     ], key=lambda x: x["data_ord"], reverse=True)
+
+    # Pedidos de exame ainda sem exame marcado: aparecem no topo da lista
+    pedidos_pend = db.query(PedidoExame).filter(
+        PedidoExame.paciente_id == paciente_id,
+        PedidoExame.exame_id.is_(None),
+        PedidoExame.status.in_([StatusPedido.solicitado, StatusPedido.agendado]),
+    ).order_by(PedidoExame.criado_em.desc()).all()
+    lista_exames = [
+        {"pedido": True, "consulta_id": p.consulta_id,
+         "data": fmt_data(p.criado_em) if p.criado_em else "",
+         "tipo": p.tipo_exame.nome if p.tipo_exame else "Exame",
+         "status": p.status.value, "urgente": p.urgente,
+         "local": "Pedido" + (f" por Dr(a). {_primeiro_ultimo_nome(p.medico.nome)}" if p.medico else ""),
+         "n_docs": 0}
+        for p in pedidos_pend
+    ] + lista_exames
 
     hoje       = date.today()
     seg_atual  = _segunda(hoje)

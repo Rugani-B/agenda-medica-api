@@ -273,7 +273,7 @@ function mostrarDia(dia) {
 function statusCor(s) {
   return {agendada:"#2c7be5",confirmada:"#27ae60",realizada:"#27ae60",
     cancelada:"#e74c3c",reagendada:"#e67e22",agendado:"#2c7be5",
-    realizado:"#27ae60",cancelado:"#e74c3c",a_marcar:"#aaa"}[s] || "#aaa";
+    realizado:"#27ae60",cancelado:"#e74c3c",a_marcar:"#aaa",solicitado:"#e67e22"}[s] || "#aaa";
 }
 
 // ── Calendários anuais (meses=colunas, semanas=linhas) ──
@@ -472,6 +472,16 @@ function buildLista(containerId, itens, tipo) {
         <span class="lista-nome">${item.especialidade || item.medico || 'Consulta'}</span>
         <span class="lista-medico">${item.medico && item.especialidade ? 'Dr(a). '+item.medico : ''}</span>
         <span class="lista-contagens">${contagensConsulta(item)}</span>
+      </div>`;
+    } else if (item.pedido) {
+      // Pedido ainda sem exame marcado: laranja = só solicitado, azul = agendado
+      const clique = item.consulta_id ? `onclick="abrirModal('/familia/consulta/${item.consulta_id}/detalhe')"` : '';
+      return `<div class="lista-item lista-item-e lista-item-pedido lista-pedido-${item.status}" ${clique}>
+        <span class="lista-data">${item.data}</span>
+        <span class="lista-status" style="color:${statusCor(item.status)}">${item.status}</span>
+        <span class="lista-nome">${item.tipo}${item.urgente ? ' <span class="modal-urgente">URGENTE</span>' : ''}</span>
+        <span class="lista-medico">${item.local}</span>
+        <span class="lista-contagens"></span>
       </div>`;
     } else {
       return `<div class="lista-item lista-item-e" onclick="abrirModal('/familia/semana-exames/${item.seg}?exame_id=${item.id}')">

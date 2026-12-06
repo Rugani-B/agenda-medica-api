@@ -489,6 +489,10 @@ body.tema-cinza .relatorio-input { background: #f5f5f5; border-color: #aaa; }
 /* Consultas: coluna extra com nº de prescrições / exames / documentos */
 .lista-item-c { grid-template-columns: 58px 90px 1fr 1fr 230px; }
 .lista-item-e { grid-template-columns: 58px 90px 1fr 1fr 120px; }
+/* Pedidos de exame ainda não realizados */
+.lista-pedido-solicitado { border-left-color: #e67e22; background: #fff6ec; }
+.lista-pedido-agendado   { border-left-color: #2c7be5; background: #eef4fd; }
+.lista-item-pedido .lista-nome { font-weight: 600; color: #333; }
 .lista-contagens {
   font-size: 0.70rem; color: #5c6bc0; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
