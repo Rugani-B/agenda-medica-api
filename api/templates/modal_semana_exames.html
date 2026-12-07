@@ -1,5 +1,5 @@
 <div class="modal-header modal-header-exame">
-  <span class="modal-titulo">🔬 Semana de {{ seg }} a {{ dom }}</span>
+  <span class="modal-titulo">🔬 Exame / Procedimento:</span>
   <button class="modal-fechar" onclick="fecharModal()">✕</button>
 </div>
 <div class="modal-body">
@@ -13,7 +13,7 @@
   <div class="modal-cons-header">
     <span class="modal-esp modal-esp-exame">🔬 {{ e.tipo }}</span>
     <span class="modal-badge modal-badge-{{ e.status }}">{{ e.status | capitalize }}</span>
-    <span class="modal-hora">{{ e.data }} · {{ e.hora }}</span>
+    <span class="modal-hora">{{ e.data }}</span>
   </div>
 
   <div class="modal-indentado">

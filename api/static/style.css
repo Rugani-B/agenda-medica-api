@@ -812,7 +812,7 @@ body.tema-cinza .relatorio-input { background: #f5f5f5; border-color: #aaa; }
 /* ── Modal exames ── */
 .modal-header-exame { background: linear-gradient(135deg, #4a148c, #6a1b9a); }
 .modal-esp-exame { color: #6a1b9a; }
-.modal-exame-card { border-left: 3px solid #9c4dcc; }
+.modal-consulta.modal-exame-card { background: none; border-left: none; padding-left: 0; padding-right: 0; }
 
 .modal-detalhe-linha { font-size: 0.82rem; color: #444; margin-bottom: 6px; }
 .modal-detalhe-label { font-weight: 700; color: #333; }

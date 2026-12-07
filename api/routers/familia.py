@@ -154,6 +154,14 @@ def _anexos_consulta(c) -> list[dict]:
             for a in c.anexos]
 
 
+_DIAS_PT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+
+
+def _data_pt(dt) -> str:
+    """Ex.: 'qua 05/12' (dia da semana em português)."""
+    return f"{_DIAS_PT[dt.weekday()]} {dt:%d/%m}"
+
+
 def _seg_do_exame(pedido) -> str:
     """Segunda-feira da semana do exame agendado para o pedido ('' se ainda não há exame)."""
     ex = pedido.exame
@@ -690,7 +698,7 @@ def detalhe_semana(
                     "observacoes": p.observacoes or ""}
                    for p in c.prescricoes]
         dados.append({
-            "id": c.id, "data": c.data_hora.strftime("%a %d/%m"),
+            "id": c.id, "data": _data_pt(c.data_hora),
             "hora": c.data_hora.strftime("%H:%M"),
             "medico": _primeiro_ultimo_nome(c.medico.nome) if c.medico else "Médico n/i",
             "especialidade": c.medico.especialidade.nome if c.medico and c.medico.especialidade else "",
@@ -739,7 +747,7 @@ def detalhe_consulta(
                 "observacoes": p.observacoes or ""}
                for p in c.prescricoes]
     dado = {
-        "id": c.id, "data": c.data_hora.strftime("%a %d/%m"),
+        "id": c.id, "data": _data_pt(c.data_hora),
         "hora": c.data_hora.strftime("%H:%M"),
         "medico": _primeiro_ultimo_nome(c.medico.nome) if c.medico else "Médico n/i",
         "especialidade": c.medico.especialidade.nome if c.medico and c.medico.especialidade else "",
@@ -780,7 +788,7 @@ def detalhe_semana_exames(
                    "ext": a.caminho.rsplit(".", 1)[-1].lower() if "." in a.caminho else "bin"}
                   for a in e.anexos]
         dados.append({
-            "id": e.id, "data": e.data_hora.strftime("%a %d/%m"),
+            "id": e.id, "data": _data_pt(e.data_hora),
             "hora": e.data_hora.strftime("%H:%M"),
             "tipo": e.tipo_exame.nome if e.tipo_exame else "Exame",
             "local": e.local.nome if e.local else "",
