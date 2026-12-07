@@ -50,3 +50,19 @@ def deletar_anexo(url: str) -> None:
         cloudinary.uploader.destroy(public_id, resource_type="image")
     except Exception:
         pass
+
+
+def url_download(caminho: str) -> str:
+    """Link assinado para abrir um arquivo do Cloudinary (outras URLs voltam iguais)."""
+    import re
+    from urllib.parse import unquote
+    import cloudinary.utils
+    m = re.search(r'/(?:raw|image)/upload/(?:v\d+/)?(.+)', caminho or "")
+    if not m or "cloudinary.com" not in caminho:
+        return caminho
+    public_id = unquote(m.group(1))
+    fmt = public_id.rsplit('.', 1)[-1].lower() if '.' in public_id else ''
+    if fmt == "pdf":
+        return cloudinary.utils.private_download_url(public_id, "", resource_type="raw", type="upload")
+    return cloudinary.utils.private_download_url(public_id.rsplit('.', 1)[0], fmt,
+                                                 resource_type="image", type="upload")

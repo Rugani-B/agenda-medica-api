@@ -481,7 +481,9 @@ function buildLista(containerId, itens, tipo) {
         <span class="lista-status" style="color:${statusCor(item.status)}">${item.status}</span>
         <span class="lista-nome">${item.tipo}${item.urgente ? ' <span class="modal-urgente">URGENTE</span>' : ''}</span>
         <span class="lista-medico">${item.local}</span>
-        <span class="lista-contagens"></span>
+        <span class="lista-contagens">${item.tem_doc
+          ? `<a class="lista-doc-link" href="/familia/pedido-doc/${item.pedido_id}" target="_blank"
+               onclick="event.stopPropagation()">📎 documento</a>` : ''}</span>
       </div>`;
     } else {
       return `<div class="lista-item lista-item-e" onclick="abrirModal('/familia/semana-exames/${item.seg}?exame_id=${item.id}')">

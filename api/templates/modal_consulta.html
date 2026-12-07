@@ -28,6 +28,7 @@
       {% else %}
       <span>{{ p.tipo }}</span>
       {% endif %}
+      {% if p.tem_doc %}<a class="modal-pedido-link" href="/familia/pedido-doc/{{ p.pedido_id }}" target="_blank" title="Abrir o pedido">📎 pedido</a>{% endif %}
       {% if p.urgente %}<span class="modal-urgente">URGENTE</span>{% endif %}
       <span class="modal-status-pedido">{{ p.status | capitalize }}:</span>
       {% if p.observacoes %}<span class="modal-item-obs">{{ p.observacoes }}</span>{% endif %}

@@ -20,18 +20,24 @@ class PedidoExameService:
         docs_root_norm = os.path.normpath(DOCS_ROOT)
 
         if caminho_origem.startswith(docs_root_norm):
-            return caminho_origem
-
-        pasta = _pasta_paciente(paciente_id, paciente_nome)
-        nome_arquivo = os.path.basename(caminho_origem)
-        destino = os.path.join(pasta, nome_arquivo)
-        if os.path.exists(destino):
-            base, ext = os.path.splitext(nome_arquivo)
-            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            nome_arquivo = f"{base}_{ts}{ext}"
+            destino = caminho_origem
+        else:
+            pasta = _pasta_paciente(paciente_id, paciente_nome)
+            nome_arquivo = os.path.basename(caminho_origem)
             destino = os.path.join(pasta, nome_arquivo)
-        shutil.copy2(caminho_origem, destino)
-        return destino
+            if os.path.exists(destino):
+                base, ext = os.path.splitext(nome_arquivo)
+                ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+                nome_arquivo = f"{base}_{ts}{ext}"
+                destino = os.path.join(pasta, nome_arquivo)
+            shutil.copy2(caminho_origem, destino)
+
+        # Envia para a nuvem para o portal da família conseguir abrir
+        try:
+            from app.services.cloudinary_service import upload_anexo
+            return upload_anexo(destino, paciente_id, os.path.basename(destino))
+        except Exception:
+            return destino
 
     def buscar_por_consulta(self, consulta_id: int):
         return self.repo.buscar_por_consulta(consulta_id)

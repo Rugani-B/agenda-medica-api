@@ -156,6 +156,11 @@ class DialogPedidoExame(QDialog):
         caminho = self.input_doc.text().strip()
         if not caminho:
             return
+        if caminho.startswith("http"):
+            import webbrowser
+            from app.services.cloudinary_service import url_download
+            webbrowser.open(url_download(caminho))
+            return
         if not os.path.exists(caminho):
             QMessageBox.warning(self, "Arquivo não encontrado",
                                 f"O arquivo não foi encontrado:\n{caminho}")

@@ -339,6 +339,7 @@ def _build_ano_calendarios(paciente_id: int, ano: int, db: Session) -> dict:
          "data": fmt_data(p.criado_em) if p.criado_em else "",
          "tipo": p.tipo_exame.nome if p.tipo_exame else "Exame",
          "status": p.status.value, "urgente": p.urgente,
+         "pedido_id": p.id, "tem_doc": bool(p.documento_path),
          "local": "Pedido" + (f" por Dr(a). {_primeiro_ultimo_nome(p.medico.nome)}" if p.medico else ""),
          "n_docs": 0}
         for p in pedidos_pend
@@ -679,7 +680,7 @@ def detalhe_semana(
     for c in consultas:
         pedidos = [{"tipo": p.tipo_exame.nome if p.tipo_exame else "Exame",
                     "status": p.status.value, "urgente": p.urgente,
-                    "exame_seg": _seg_do_exame(p),
+                    "exame_seg": _seg_do_exame(p), "pedido_id": p.id, "tem_doc": bool(p.documento_path),
                     "observacoes": p.observacoes or ""}
                    for p in c.pedidos_exame]
         prescs  = [{"medico": c.medico.nome if c.medico else "",
@@ -729,7 +730,7 @@ def detalhe_consulta(
 
     pedidos = [{"tipo": p.tipo_exame.nome if p.tipo_exame else "Exame",
                 "status": p.status.value, "urgente": p.urgente,
-                "exame_seg": _seg_do_exame(p),
+                "exame_seg": _seg_do_exame(p), "pedido_id": p.id, "tem_doc": bool(p.documento_path),
                 "observacoes": p.observacoes or ""}
                for p in c.pedidos_exame]
     prescs  = [{"itens": [f"{i.medicamento.nome} {i.dose or ''}".strip()
@@ -832,6 +833,24 @@ def servir_anexo_consulta(
     if not consulta or consulta.paciente_id != paciente_id:
         raise HTTPException(status_code=403)
     return _responder_arquivo(anexo.caminho or "", anexo.nome)
+
+
+@router.get("/pedido-doc/{pedido_id}")
+def servir_documento_pedido(
+    pedido_id: int,
+    session: str = Cookie(default=None),
+    db: Session = Depends(get_db),
+):
+    usuario = _get_usuario(session, db)
+    if not usuario:
+        return _login_redirect()
+    pedido = db.query(PedidoExame).filter_by(id=pedido_id).first()
+    if not pedido or not pedido.documento_path:
+        raise HTTPException(status_code=404)
+    if pedido.paciente_id != _get_paciente_id(usuario, db):
+        raise HTTPException(status_code=403)
+    caminho = pedido.documento_path
+    return _responder_arquivo(caminho, caminho.replace("\\", "/").rsplit("/", 1)[-1])
 
 
 def _responder_arquivo(caminho: str, nome: str):
