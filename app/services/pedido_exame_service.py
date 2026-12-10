@@ -64,7 +64,7 @@ class PedidoExameService:
                 paciente_id, paciente_nome or "", documento_origem
             )
 
-        return self.repo.criar({
+        pedido = self.repo.criar({
             "consulta_id"   : consulta_id,
             "paciente_id"   : paciente_id,
             "medico_id"     : medico_id,
@@ -75,6 +75,16 @@ class PedidoExameService:
             "criado_em"     : datetime.utcnow(),
             "documento_path": documento_path,
         })
+
+        # Aviso WhatsApp aos responsáveis
+        try:
+            from app.services.whatsapp_service import notificar_realizado
+            nome_tipo = getattr(pedido.tipo_exame, "nome", "") if pedido else ""
+            tipo_txt = f"pedido de exame ({nome_tipo})" if nome_tipo else "pedido de exame"
+            notificar_realizado(pedido.paciente, tipo_txt, datetime.now())
+        except Exception as e:
+            print(f"[whatsapp] aviso de pedido não enviado: {e}")
+        return pedido
 
     def atualizar(self, id: int, dados: dict):
         return self.repo.atualizar(id, dados)
