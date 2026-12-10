@@ -26,19 +26,39 @@ class ConsultaService:
             raise ValueError("Médico é obrigatório.")
         if not dados.get("data_hora"):
             raise ValueError("Data/hora é obrigatória.")
-        return self.repo.criar(dados)
+        consulta = self.repo.criar(dados)
+        self._avisar_se_realizada(None, consulta)
+        return consulta
 
     def atualizar(self, id: int, dados: dict):
         consulta = self.repo.buscar_por_id(id)
         if not consulta:
             raise ValueError("Consulta não encontrada.")
-        return self.repo.atualizar(id, dados)
+        antes = getattr(consulta.status, "value", consulta.status)
+        consulta = self.repo.atualizar(id, dados)
+        self._avisar_se_realizada(antes, consulta)
+        return consulta
 
     def atualizar_status(self, id: int, status: StatusConsulta):
         consulta = self.repo.buscar_por_id(id)
         if not consulta:
             raise ValueError("Consulta não encontrada.")
-        return self.repo.atualizar(id, {"status": status})
+        antes = getattr(consulta.status, "value", consulta.status)
+        consulta = self.repo.atualizar(id, {"status": status})
+        self._avisar_se_realizada(antes, consulta)
+        return consulta
+
+    # ── aviso WhatsApp ao virar "realizada" ──
+    def _avisar_se_realizada(self, antes, consulta):
+        try:
+            if not consulta:
+                return
+            agora = getattr(consulta.status, "value", consulta.status)
+            if agora == "realizada" and antes != "realizada":
+                from app.services.whatsapp_service import notificar_realizado
+                notificar_realizado(consulta.paciente, "consulta", consulta.data_hora)
+        except Exception as e:
+            print(f"[whatsapp] aviso de consulta não enviado: {e}")
 
     def reagendar(self, id: int, nova_data):
         consulta = self.repo.buscar_por_id(id)

@@ -21,16 +21,40 @@ class ExameService:
             raise ValueError("Local é obrigatório.")
         if not dados.get("data_hora"):
             raise ValueError("Data/hora é obrigatória.")
-        return self.repo.criar(dados)
+        exame = self.repo.criar(dados)
+        self._avisar_se_realizado(None, exame)
+        return exame
 
     def atualizar(self, id: int, dados: dict):
-        return self.repo.atualizar(id, dados)
+        antes = self._status_atual(id)
+        exame = self.repo.atualizar(id, dados)
+        self._avisar_se_realizado(antes, exame)
+        return exame
 
     def deletar(self, id: int):
         return self.repo.deletar(id)
 
     def atualizar_status(self, id: int, status: StatusExame):
-        return self.repo.atualizar_status(id, status)
+        antes = self._status_atual(id)
+        exame = self.repo.atualizar_status(id, status)
+        self._avisar_se_realizado(antes, exame)
+        return exame
+
+    # ── aviso WhatsApp ao virar "realizado" ──
+    def _status_atual(self, id):
+        e = self.repo.buscar_por_id(id)
+        return getattr(e.status, "value", e.status) if e else None
+
+    def _avisar_se_realizado(self, antes, exame):
+        try:
+            if not exame:
+                return
+            agora = getattr(exame.status, "value", exame.status)
+            if agora == "realizado" and antes != "realizado":
+                from app.services.whatsapp_service import notificar_realizado
+                notificar_realizado(exame.paciente, "exame", exame.data_hora)
+        except Exception as e:
+            print(f"[whatsapp] aviso de exame não enviado: {e}")
 
     def filtrar(self, texto=None, status=None, paciente_id=None,
                 dt_inicio=None, dt_fim=None):
