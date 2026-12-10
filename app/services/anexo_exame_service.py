@@ -87,7 +87,15 @@ class AnexoExameService:
             "tipo"     : _detectar_tipo(caminho_local),
             "criado_em": datetime.utcnow(),
         }
-        return self.repo.criar(dados)
+        anexo = self.repo.criar(dados)
+        try:
+            from app.services.whatsapp_service import notificar
+            ex = anexo.exame
+            nome = getattr(ex.tipo_exame, "nome", "") or ""
+            notificar(ex.paciente, f"documento/resultado no exame {nome}".strip(), ex.data_hora)
+        except Exception as e:
+            print(f"[whatsapp] aviso de anexo de exame não enviado: {e}")
+        return anexo
 
     def remover(self, anexo_id: int, apagar_arquivo: bool = False):
         anexo = self.repo.buscar_por_id(anexo_id)

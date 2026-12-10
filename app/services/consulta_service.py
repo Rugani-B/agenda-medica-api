@@ -48,15 +48,17 @@ class ConsultaService:
         self._avisar_se_realizada(antes, consulta)
         return consulta
 
-    # ── aviso WhatsApp ao virar "realizada" ──
+    # ── aviso WhatsApp: cadastro (qualquer status) e toda mudança de status ──
     def _avisar_se_realizada(self, antes, consulta):
         try:
             if not consulta:
                 return
             agora = getattr(consulta.status, "value", consulta.status)
-            if agora == "realizada" and antes != "realizada":
-                from app.services.whatsapp_service import notificar_realizado
-                notificar_realizado(consulta.paciente, "consulta", consulta.data_hora)
+            if agora != antes:
+                from app.services.whatsapp_service import notificar
+                medico = getattr(consulta.medico, "nome", "") if hasattr(consulta, "medico") else ""
+                desc = f"consulta{' com Dr(a). ' + medico if medico else ''} ({agora})"
+                notificar(consulta.paciente, desc, consulta.data_hora)
         except Exception as e:
             print(f"[whatsapp] aviso de consulta não enviado: {e}")
 

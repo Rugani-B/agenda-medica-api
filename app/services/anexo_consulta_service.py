@@ -46,6 +46,15 @@ class AnexoConsultaService:
                               tipo=_detectar_tipo(caminho_local), criado_em=datetime.utcnow())
         self.db.add(anexo)
         self.db.commit()
+        try:
+            from app.services.whatsapp_service import notificar
+            c = anexo.consulta
+            medico = getattr(c.medico, "nome", "") if getattr(c, "medico", None) else ""
+            notificar(c.paciente,
+                      f"documento na consulta{' com Dr(a). ' + medico if medico else ''}",
+                      c.data_hora)
+        except Exception as e:
+            print(f"[whatsapp] aviso de anexo de consulta não enviado: {e}")
         return anexo
 
     def remover(self, anexo_id: int, apagar_arquivo: bool = False):

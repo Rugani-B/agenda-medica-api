@@ -22,37 +22,52 @@ class ExameService:
         if not dados.get("data_hora"):
             raise ValueError("Data/hora é obrigatória.")
         exame = self.repo.criar(dados)
-        self._avisar_se_realizado(None, exame)
+        self._avisar(None, exame)
         return exame
 
     def atualizar(self, id: int, dados: dict):
-        antes = self._status_atual(id)
+        antes = self._foto(id)
         exame = self.repo.atualizar(id, dados)
-        self._avisar_se_realizado(antes, exame)
+        self._avisar(antes, exame)
         return exame
 
     def deletar(self, id: int):
         return self.repo.deletar(id)
 
     def atualizar_status(self, id: int, status: StatusExame):
-        antes = self._status_atual(id)
+        antes = self._foto(id)
         exame = self.repo.atualizar_status(id, status)
-        self._avisar_se_realizado(antes, exame)
+        self._avisar(antes, exame)
         return exame
 
-    # ── aviso WhatsApp ao virar "realizado" ──
-    def _status_atual(self, id):
-        e = self.repo.buscar_por_id(id)
-        return getattr(e.status, "value", e.status) if e else None
+    # ── avisos WhatsApp ──
+    _ROTULOS = {"a_marcar": "a marcar", "agendado": "agendado",
+                "realizado": "realizado", "cancelado": "cancelado"}
 
-    def _avisar_se_realizado(self, antes, exame):
+    @staticmethod
+    def _estado(e):
+        return (getattr(e.status, "value", e.status),
+                (e.resultado or "").strip(), (e.link_laboratorio or "").strip())
+
+    def _foto(self, id):
+        e = self.repo.buscar_por_id(id)
+        return self._estado(e) if e else None
+
+    def _avisar(self, antes, exame):
+        """Cadastro (qualquer status), mudança de status, ou resultado novo/alterado."""
         try:
             if not exame:
                 return
-            agora = getattr(exame.status, "value", exame.status)
-            if agora == "realizado" and antes != "realizado":
-                from app.services.whatsapp_service import notificar_realizado
-                notificar_realizado(exame.paciente, "exame", exame.data_hora)
+            status, resultado, link = self._estado(exame)
+            nome = getattr(exame.tipo_exame, "nome", "") or ""
+            from app.services.whatsapp_service import notificar
+            if antes is None or status != antes[0]:
+                rotulo = self._ROTULOS.get(status, status or "")
+                notificar(exame.paciente, f"exame {nome} ({rotulo})".replace("  ", " "),
+                          exame.data_hora)
+            elif (resultado and resultado != antes[1]) or (link and link != antes[2]):
+                notificar(exame.paciente, f"resultado do exame {nome}".replace("  ", " "),
+                          exame.data_hora)
         except Exception as e:
             print(f"[whatsapp] aviso de exame não enviado: {e}")
 
