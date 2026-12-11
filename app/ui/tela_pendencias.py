@@ -48,6 +48,8 @@ def _segunda_feira(d: datetime.date) -> datetime.date:
     return d - datetime.timedelta(days=d.weekday())
 
 
+from app.ui.contexto_paciente import filtrar as _filtrar_pac, preencher_paciente, paciente_ativo
+
 class TelaPendencias(QWidget):
     # Sinais para navegação externa
     abrir_adesao_prescricao = pyqtSignal(int)
@@ -342,7 +344,14 @@ class TelaPendencias(QWidget):
                 "obj":    e,
             })
 
+        pid = paciente_ativo()
+        if pid:
+            items = [i for i in items
+                     if getattr(i.get("obj"), "paciente_id", None) == pid]
         return items
+
+    def ao_mudar_paciente(self):
+        self._atualizar()
 
     # ── Renderização ─────────────────────────────────────────────────────────
     def _limpar(self):

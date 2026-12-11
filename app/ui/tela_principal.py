@@ -23,6 +23,7 @@ from app.ui.tela_pendencias     import TelaPendencias
 from app.ui.tela_responsaveis   import TelaResponsaveis
 from app.ui.tela_usuarios       import TelaUsuarios
 from app.ui.acesso              import eh_admin
+from app.ui.contexto_paciente   import contexto
 
 
 class TelaPrincipal(QMainWindow):
@@ -67,7 +68,76 @@ class TelaPrincipal(QMainWindow):
         self.stack.addWidget(TelaResponsaveis())     # índice 8
         self.stack.addWidget(TelaUsuarios())         # índice 9
 
-        layout_principal.addWidget(self.stack)
+        # Barra do paciente ativo + conteúdo
+        direita = QWidget()
+        dir_lay = QVBoxLayout(direita)
+        dir_lay.setContentsMargins(0, 0, 0, 0)
+        dir_lay.setSpacing(0)
+        dir_lay.addWidget(self._criar_barra_paciente())
+        dir_lay.addWidget(self.stack)
+        layout_principal.addWidget(direita)
+
+        # Abas que dependem do paciente: recarregam ao serem exibidas
+        self._abas_paciente = {1, 3, 5, 6, 7, 8}
+        self._abas_sujas = set()
+        contexto().mudou.connect(self._paciente_mudou)
+        self.stack.currentChanged.connect(self._ao_trocar_aba)
+
+    # ── Paciente ativo ────────────────────────────────
+    def _criar_barra_paciente(self):
+        barra = QFrame()
+        barra.setFixedHeight(46)
+        self._barra_pac = barra
+        lay = QHBoxLayout(barra)
+        lay.setContentsMargins(16, 4, 16, 4)
+        self.lbl_pac_ativo = QLabel()
+        self.lbl_pac_ativo.setFont(QFont("Arial", 13, QFont.Weight.Bold))
+        self.btn_trocar_pac = QPushButton("🔄 Trocar")
+        self.btn_ver_todos  = QPushButton("👥 Ver todos")
+        for b in (self.btn_trocar_pac, self.btn_ver_todos):
+            b.setFixedHeight(30)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setStyleSheet(
+                "QPushButton { background:white; color:#1a5276; border:1px solid #1a5276;"
+                " border-radius:4px; padding:0 12px; font-weight:bold; }"
+                "QPushButton:hover { background:#d6eaf8; }")
+        self.btn_trocar_pac.clicked.connect(lambda: self.stack.setCurrentIndex(0))
+        self.btn_ver_todos.clicked.connect(contexto().limpar)
+        lay.addWidget(self.lbl_pac_ativo)
+        lay.addStretch()
+        lay.addWidget(self.btn_trocar_pac)
+        lay.addWidget(self.btn_ver_todos)
+        self._atualizar_barra_paciente()
+        return barra
+
+    def _atualizar_barra_paciente(self):
+        ctx = contexto()
+        if ctx.id:
+            self.lbl_pac_ativo.setText(f"👤 Paciente: {ctx.nome}")
+            self.lbl_pac_ativo.setStyleSheet("color:#ffffff;")
+            self._barra_pac.setStyleSheet("QFrame { background:#1a5276; }")
+            self.btn_ver_todos.setVisible(True)
+        else:
+            self.lbl_pac_ativo.setText(
+                "👥 Todos os pacientes — selecione um paciente na aba Pacientes para filtrar")
+            self.lbl_pac_ativo.setStyleSheet("color:#566573; font-size:12px;")
+            self._barra_pac.setStyleSheet("QFrame { background:#eaecee; }")
+            self.btn_ver_todos.setVisible(False)
+
+    def _paciente_mudou(self, _pid):
+        self._atualizar_barra_paciente()
+        self._abas_sujas = set(self._abas_paciente)
+        self._ao_trocar_aba(self.stack.currentIndex())
+
+    def _ao_trocar_aba(self, indice):
+        if indice in self._abas_sujas:
+            self._abas_sujas.discard(indice)
+            w = self.stack.widget(indice)
+            if hasattr(w, "ao_mudar_paciente"):
+                try:
+                    w.ao_mudar_paciente()
+                except Exception as e:
+                    print(f"[paciente] falha ao recarregar aba {indice}: {e}")
 
     def _criar_menu(self):
         menu = QFrame()

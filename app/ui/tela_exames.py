@@ -30,6 +30,8 @@ STATUS_LABELS = {
 }
 
 
+from app.ui.contexto_paciente import filtrar as _filtrar_pac, preencher_paciente, paciente_ativo
+
 class TelaExames(QWidget):
     def __init__(self):
         super().__init__()
@@ -222,6 +224,7 @@ class TelaExames(QWidget):
     def _carregar_exames(self, exames=None):
         if exames is None:
             exames = self.service.buscar_todos()
+        exames = _filtrar_pac(exames)
 
         self.tabela.setRowCount(0)
 
@@ -333,6 +336,9 @@ class TelaExames(QWidget):
         self._atualizar_rotulo_periodo()
         self._aplicar_filtros()
 
+    def ao_mudar_paciente(self):
+        self._aplicar_filtros()
+
     def _atualizar_rotulo_periodo(self):
         ini, fim = self._dt_inicio, self._dt_fim
         if ini is None:
@@ -370,6 +376,7 @@ class TelaExames(QWidget):
     # ── Dialogs ───────────────────────────────────────
     def _abrir_dialog_novo(self):
         dlg = DialogExame(self.db)
+        preencher_paciente(dlg)
         if dlg.exec():
             self._aplicar_filtros()
 

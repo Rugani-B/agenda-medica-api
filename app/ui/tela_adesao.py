@@ -19,6 +19,8 @@ MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
             "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
 
+from app.ui.contexto_paciente import filtrar as _filtrar_pac, preencher_paciente, paciente_ativo
+
 class CelulaMatriz(QLabel):
     """QLabel com sinal de duplo clique, carregando a data da semana."""
     duplo_clique = pyqtSignal(datetime.date)
@@ -251,7 +253,7 @@ class TelAdesao(QWidget):
     # ── Lista de prescrições ──────────────────────────
 
     def _carregar_prescricoes(self):
-        self._todas = self.svc_prescricao.buscar_todas()
+        self._todas = _filtrar_pac(self.svc_prescricao.buscar_todas())
         self._popular_lista(self._todas)
 
     def _popular_lista(self, prescricoes):
@@ -829,6 +831,14 @@ class TelAdesao(QWidget):
             if p and p.id == prescricao_id:
                 self.lista.setCurrentRow(i)
                 break
+
+    def ao_mudar_paciente(self):
+        self._carregar_prescricoes()
+        pid = paciente_ativo()
+        if self.prescricao_sel and pid and self.prescricao_sel.paciente_id != pid:
+            self.prescricao_sel = None
+            self._limpar_detalhe()
+            self._mostrar_placeholder()
 
     def _atualizar(self):
         self.db.rollback()

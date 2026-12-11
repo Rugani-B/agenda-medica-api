@@ -27,6 +27,8 @@ STATUS_CORES = {
 }
 
 
+from app.ui.contexto_paciente import filtrar as _filtrar_pac, preencher_paciente, paciente_ativo
+
 class TelaConsultas(QWidget):
     def __init__(self):
         super().__init__()
@@ -239,6 +241,7 @@ class TelaConsultas(QWidget):
         if consultas is None:
             consultas = sorted(self.service.buscar_todos(),
                                key=lambda c: c.data_hora or __import__('datetime').datetime.min)
+        consultas = _filtrar_pac(consultas)
 
         # mapa de confirmações por consulta_id
         conf_map = {}
@@ -330,7 +333,8 @@ class TelaConsultas(QWidget):
 
         # Suspende filtro de datas quando há busca por nome
         # ou quando o status é "realizada" (podem ser datas antigas)
-        ignorar_datas = bool(texto) or (
+        # Com paciente ativo, mostra todas as consultas dele (sem limite de datas)
+        ignorar_datas = bool(paciente_ativo()) or bool(texto) or (
             status is not None and status.value == "realizada"
         )
         if ignorar_datas:
@@ -378,9 +382,16 @@ class TelaConsultas(QWidget):
         self.data_fim.setDate(QDate.currentDate().addMonths(1))
         self._carregar_consultas()
 
+    def ao_mudar_paciente(self):
+        if paciente_ativo():
+            self._aplicar_filtros()
+        else:
+            self._carregar_consultas()   # mesma visão de quando o app abre
+
     # ── Ações ──────────────────────────────────────────
     def _abrir_dialog_novo(self):
         dialog = DialogConsulta(self.db)
+        preencher_paciente(dialog)
         if dialog.exec():
             self._carregar_consultas()
 

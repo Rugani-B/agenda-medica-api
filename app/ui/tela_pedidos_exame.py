@@ -23,6 +23,8 @@ STATUS_LABELS = {
 }
 
 
+from app.ui.contexto_paciente import filtrar as _filtrar_pac, preencher_paciente, paciente_ativo
+
 class TelaPedidosExame(QWidget):
     def __init__(self):
         super().__init__()
@@ -130,7 +132,7 @@ class TelaPedidosExame(QWidget):
 
     def _carregar(self):
         status = self.combo_status.currentData()
-        pedidos = self.service.filtrar(status=status)
+        pedidos = _filtrar_pac(self.service.filtrar(status=status))
         self.tabela.setRowCount(0)
         for p in pedidos:
             row = self.tabela.rowCount()
@@ -172,6 +174,9 @@ class TelaPedidosExame(QWidget):
                     else:
                         item.setBackground(QColor("#eaf4fb" if row % 2 == 0 else "#d6eaf8"))
 
+    def ao_mudar_paciente(self):
+        self._carregar()
+
     def _selecionado(self):
         row = self.tabela.currentRow()
         if row < 0:
@@ -183,6 +188,7 @@ class TelaPedidosExame(QWidget):
     def _novo_pedido(self):
         from app.ui.components.dialogs.dialog_pedido_exame import DialogPedidoExame
         dlg = DialogPedidoExame(self.db, consulta=None, pedido=None, parent=self)
+        preencher_paciente(dlg)
         if dlg.exec():
             self.db.expire_all()
             self._carregar()

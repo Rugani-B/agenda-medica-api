@@ -312,6 +312,9 @@ class TelaPacientes(QWidget):
         QApplication.processEvents()
 
         self.paciente_sel = self.service.buscar_por_id(pac_id)
+        from app.ui.contexto_paciente import contexto
+        if self.paciente_sel:
+            contexto().definir(self.paciente_sel.id, self.paciente_sel.nome)
         self._renderizar_calendario()
         self.lbl_loading.setVisible(False)
         self.cal_container.setVisible(True)

@@ -39,6 +39,8 @@ def _carregar_pacientes(db):
     return db.query(Paciente).order_by(Paciente.nome).all()
 
 
+from app.ui.contexto_paciente import filtrar as _filtrar_pac, preencher_paciente, paciente_ativo
+
 class DialogResponsavel(QDialog):
     def __init__(self, parent=None, responsavel=None):
         super().__init__(parent)
@@ -195,7 +197,8 @@ class TelaResponsaveis(QWidget):
         try:
             db.rollback()
             db.expire_all()
-            responsaveis = db.query(Responsavel).order_by(Responsavel.nome).all()
+            responsaveis = _filtrar_pac(
+                db.query(Responsavel).order_by(Responsavel.nome).all())
             paciente_ids = {r.paciente_id for r in responsaveis}
             pacientes = {
                 p.id: p for p in db.query(Paciente).filter(Paciente.id.in_(paciente_ids)).all()
@@ -261,6 +264,9 @@ class TelaResponsaveis(QWidget):
 
         self.tabela.resizeRowsToContents()
 
+    def ao_mudar_paciente(self):
+        self._carregar()
+
     def _copiar_link(self, responsavel_id: int):
         d = next((x for x in self._dados if x["id"] == responsavel_id), None)
         if d and not d["tem_senha"]:
@@ -281,6 +287,9 @@ class TelaResponsaveis(QWidget):
         if not dlg._pacientes:
             QMessageBox.warning(self, "Atenção", "Nenhum paciente cadastrado.")
             return
+        pid = paciente_ativo()
+        if pid and dlg.combo_paciente.findData(pid) >= 0:
+            dlg.combo_paciente.setCurrentIndex(dlg.combo_paciente.findData(pid))
         if dlg.exec() == QDialog.DialogCode.Accepted:
             dados = dlg.dados()
             senha = dados.pop("senha")
