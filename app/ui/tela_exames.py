@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (
     QMessageBox, QHeaderView, QComboBox, QDateEdit, QSizePolicy
 )
 from PyQt6.QtCore import Qt, QDate
+from datetime import date
 from PyQt6.QtGui import QFont, QColor
 from app.database.connection import SessionLocal
 from app.services.exame_service import ExameService
@@ -36,7 +37,7 @@ class TelaExames(QWidget):
         self.service          = ExameService(self.db)
         self.service_paciente = PacienteService(self.db)
         self._setup_ui()
-        self._carregar_exames()
+        self._aplicar_filtros()
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
@@ -74,28 +75,19 @@ class TelaExames(QWidget):
 
         linha2 = QHBoxLayout()
 
-        lbl_de = QLabel("De:")
-        self.data_inicio = QDateEdit()
-        self.data_inicio.setCalendarPopup(True)
-        self.data_inicio.setDate(QDate.currentDate().addMonths(-1))
-        self.data_inicio.setFixedHeight(32)
-        self.data_inicio.dateChanged.connect(self._aplicar_filtros)
-
-        lbl_ate = QLabel("Até:")
-        self.data_fim = QDateEdit()
-        self.data_fim.setCalendarPopup(True)
-        self.data_fim.setDate(QDate.currentDate().addMonths(1))
-        self.data_fim.setFixedHeight(32)
-        self.data_fim.dateChanged.connect(self._aplicar_filtros)
+        # Período exibido (sem calendários): ano corrente por padrão
+        hoje = date.today()
+        self._dt_inicio = date(hoje.year, 1, 1)
+        self._dt_fim    = date(hoje.year, 12, 31)
+        self.lbl_periodo = QLabel()
+        self.lbl_periodo.setStyleSheet("font-weight: bold; color: #21618c;")
+        self._atualizar_rotulo_periodo()
 
         btn_limpar = QPushButton("🔄 Limpar Filtros")
         btn_limpar.setFixedHeight(32)
         btn_limpar.clicked.connect(self._limpar_filtros)
 
-        linha2.addWidget(lbl_de)
-        linha2.addWidget(self.data_inicio)
-        linha2.addWidget(lbl_ate)
-        linha2.addWidget(self.data_fim)
+        linha2.addWidget(self.lbl_periodo)
         linha2.addStretch()
         linha2.addWidget(btn_limpar)
 
@@ -151,6 +143,7 @@ class TelaExames(QWidget):
         btn_editar  = QPushButton("✏️ Editar")
         btn_deletar = QPushButton("🗑️ Deletar")
         btn_atualizar = QPushButton("🔃 Atualizar")
+        self.btn_atualizar = btn_atualizar
 
         btn_novo.clicked.connect(self._abrir_dialog_novo)
         btn_editar.clicked.connect(self._abrir_dialog_editar)
@@ -167,15 +160,19 @@ class TelaExames(QWidget):
             rodape.addWidget(btn)
 
         rodape.addStretch()
-        btn_atualizar.setFixedHeight(32)
+        btn_atualizar.setFixedHeight(46)
+        btn_atualizar.setMinimumWidth(190)
         btn_atualizar.setStyleSheet("""
             QPushButton {
                 background-color: #2980b9;
                 color: white;
-                border-radius: 4px;
+                border-radius: 6px;
                 font-weight: bold;
+                font-size: 15px;
+                padding: 0 18px;
             }
             QPushButton:hover { background-color: #21618c; }
+            QPushButton:disabled { background-color: #e67e22; color: white; }
         """)
         rodape.addWidget(btn_atualizar)
         return rodape
@@ -267,8 +264,8 @@ class TelaExames(QWidget):
     def _aplicar_filtros(self):
         texto     = self.input_busca.text().strip() or None
         status    = self.combo_status.currentData()
-        dt_inicio = self.data_inicio.date().toPyDate()
-        dt_fim    = self.data_fim.date().toPyDate()
+        dt_inicio = self._dt_inicio
+        dt_fim    = self._dt_fim
         exames    = self.service.filtrar(
             texto=texto, status=status,
             dt_inicio=dt_inicio, dt_fim=dt_fim
@@ -276,34 +273,63 @@ class TelaExames(QWidget):
         self._carregar_exames(exames)
 
     def _filtrar_por_periodo(self, dt_inicio, dt_fim):
-        self.data_inicio.setDate(QDate(dt_inicio.year, dt_inicio.month, dt_inicio.day))
-        self.data_fim.setDate(QDate(dt_fim.year, dt_fim.month, dt_fim.day))
+        self._dt_inicio, self._dt_fim = dt_inicio, dt_fim
+        self._atualizar_rotulo_periodo()
         self._aplicar_filtros()
 
     def _filtrar_por_calendario_data(self, qdate: QDate):
         data = qdate.toPyDate()
-        self.data_inicio.setDate(qdate)
-        self.data_fim.setDate(qdate)
+        self._dt_inicio = self._dt_fim = data
+        self._atualizar_rotulo_periodo()
         exames = self.service.filtrar(dt_inicio=data, dt_fim=data)
         self._carregar_exames(exames)
 
     def _limpar_filtros(self):
         self.input_busca.clear()
         self.combo_status.setCurrentIndex(0)
-        self.data_inicio.setDate(QDate.currentDate().addMonths(-1))
-        self.data_fim.setDate(QDate.currentDate().addMonths(1))
-        self._carregar_exames()
+        hoje = date.today()
+        self._dt_inicio = date(hoje.year, 1, 1)
+        self._dt_fim    = date(hoje.year, 12, 31)
+        self._atualizar_rotulo_periodo()
+        self._aplicar_filtros()
+
+    def _atualizar_rotulo_periodo(self):
+        ini, fim = self._dt_inicio, self._dt_fim
+        if ini == date(ini.year, 1, 1) and fim == date(ini.year, 12, 31):
+            txt = f"📅 Exibindo todos os exames de {ini.year}"
+        elif ini == fim:
+            txt = f"📅 Exibindo exames de {ini:%d/%m/%Y}"
+        else:
+            txt = f"📅 Exibindo exames de {ini:%d/%m/%Y} a {fim:%d/%m/%Y}"
+        self.lbl_periodo.setText(txt)
 
     def _atualizar(self):
-        self.db.rollback()    # ← encerra transação para ver dados novos (REPEATABLE READ)
-        self.db.expire_all()
-        self._limpar_filtros()
+        from PyQt6.QtWidgets import QApplication
+        from PyQt6.QtCore import QTimer
+        btn = self.btn_atualizar
+        btn.setEnabled(False)
+        btn.setText("⏳ Atualizando...")
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        QApplication.processEvents()
+        ok = True
+        try:
+            self.db.rollback()    # ← encerra transação para ver dados novos (REPEATABLE READ)
+            self.db.expire_all()
+            self._limpar_filtros()
+        except Exception as e:
+            ok = False
+            QMessageBox.warning(self, "Erro", f"Falha ao atualizar dados:\n{e}")
+        finally:
+            QApplication.restoreOverrideCursor()
+            btn.setText("✅ Atualizado" if ok else "🔃 Atualizar")
+            btn.setEnabled(True)
+            QTimer.singleShot(1500, lambda: btn.setText("🔃 Atualizar"))
 
     # ── Dialogs ───────────────────────────────────────
     def _abrir_dialog_novo(self):
         dlg = DialogExame(self.db)
         if dlg.exec():
-            self._carregar_exames()
+            self._aplicar_filtros()
 
     def _abrir_dialog_editar(self):
         exame = self._exame_selecionado()
@@ -311,7 +337,7 @@ class TelaExames(QWidget):
             return
         dlg = DialogExame(self.db, exame=exame)
         if dlg.exec():
-            self._carregar_exames()
+            self._aplicar_filtros()
 
     def _deletar(self):
         exame = self._exame_selecionado()
@@ -324,7 +350,7 @@ class TelaExames(QWidget):
         )
         if resp == QMessageBox.StandardButton.Yes:
             self.service.deletar(exame.id)
-            self._carregar_exames()
+            self._aplicar_filtros()
 
     def _exame_selecionado(self):
         row = self.tabela.currentRow()
