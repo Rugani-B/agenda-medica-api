@@ -83,10 +83,21 @@ class TelaExames(QWidget):
         self.lbl_periodo.setStyleSheet("font-weight: bold; color: #21618c;")
         self._atualizar_rotulo_periodo()
 
+        # Seletor de ano (anos com exames + próximo ano) e "Todos os anos"
+        lbl_ano = QLabel("Ano:")
+        self.combo_ano = QComboBox()
+        self.combo_ano.setFixedHeight(32)
+        self.combo_ano.setMinimumWidth(130)
+        self._preencher_anos()
+        self.combo_ano.currentIndexChanged.connect(self._mudar_ano)
+
         btn_limpar = QPushButton("🔄 Limpar Filtros")
         btn_limpar.setFixedHeight(32)
         btn_limpar.clicked.connect(self._limpar_filtros)
 
+        linha2.addWidget(lbl_ano)
+        linha2.addWidget(self.combo_ano)
+        linha2.addSpacing(12)
         linha2.addWidget(self.lbl_periodo)
         linha2.addStretch()
         linha2.addWidget(btn_limpar)
@@ -288,14 +299,45 @@ class TelaExames(QWidget):
         self.input_busca.clear()
         self.combo_status.setCurrentIndex(0)
         hoje = date.today()
+        self._preencher_anos()   # inclui ano novo, se virou o ano
+        self.combo_ano.blockSignals(True)
+        self.combo_ano.setCurrentIndex(max(0, self.combo_ano.findData(hoje.year)))
+        self.combo_ano.blockSignals(False)
         self._dt_inicio = date(hoje.year, 1, 1)
         self._dt_fim    = date(hoje.year, 12, 31)
         self._atualizar_rotulo_periodo()
         self._aplicar_filtros()
 
+    def _preencher_anos(self):
+        from sqlalchemy import func
+        from app.models.exame import Exame
+        hoje = date.today()
+        mn, mx = self.db.query(func.min(Exame.data_hora), func.max(Exame.data_hora)).one()
+        ano_min = min(mn.year if mn else hoje.year, hoje.year)
+        ano_max = max(mx.year if mx else hoje.year, hoje.year + 1)
+        atual = self.combo_ano.currentData() if self.combo_ano.count() else hoje.year
+        self.combo_ano.blockSignals(True)
+        self.combo_ano.clear()
+        for a in range(ano_max, ano_min - 1, -1):
+            self.combo_ano.addItem(str(a), a)
+        self.combo_ano.addItem("Todos os anos", 0)
+        self.combo_ano.setCurrentIndex(max(0, self.combo_ano.findData(atual)))
+        self.combo_ano.blockSignals(False)
+
+    def _mudar_ano(self):
+        ano = self.combo_ano.currentData()
+        if ano:
+            self._dt_inicio, self._dt_fim = date(ano, 1, 1), date(ano, 12, 31)
+        else:
+            self._dt_inicio = self._dt_fim = None
+        self._atualizar_rotulo_periodo()
+        self._aplicar_filtros()
+
     def _atualizar_rotulo_periodo(self):
         ini, fim = self._dt_inicio, self._dt_fim
-        if ini == date(ini.year, 1, 1) and fim == date(ini.year, 12, 31):
+        if ini is None:
+            txt = "📅 Exibindo exames de todos os anos"
+        elif ini == date(ini.year, 1, 1) and fim == date(ini.year, 12, 31):
             txt = f"📅 Exibindo todos os exames de {ini.year}"
         elif ini == fim:
             txt = f"📅 Exibindo exames de {ini:%d/%m/%Y}"
