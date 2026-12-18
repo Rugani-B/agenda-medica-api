@@ -334,7 +334,7 @@ buildLista('lista-exames',    LISTA_E, 'e');
 const LISTA_T = ANUAL.lista_tratamentos || [];
 // Mesma largura de barra em todos os tratamentos: a largura do gráfico
 // cresce com o número de semanas (rolagem horizontal se não couber).
-const GRAF_SEMANA_PX = 34, GRAF_BARRA_PX = 20, GRAF_EIXO_PX = 48, GRAF_COR = '#378ADD', GRAF_COR_ENC = '#A7B1B9';
+const GRAF_SEMANA_PX = 34, GRAF_BARRA_PX = 20, GRAF_EIXO_PX = 48, GRAF_COR = '#378ADD', GRAF_COR_ENC = '#222222';
 const GRAF_MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 function grafRotulo(seg) { const [,m,d] = seg.split('-'); return `${d}/${GRAF_MESES[+m-1]}`; }
 
