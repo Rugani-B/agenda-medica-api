@@ -412,6 +412,10 @@ def _build_ano_calendarios(paciente_id: int, ano: int, db: Session) -> dict:
             "futuras_mais": max(0, len(futuras) - 10),
         })
 
+    # Ativos no topo, depois futuros, depois encerrados (ordem estável dentro de cada grupo)
+    _ordem_status = {"ativa": 0, "futura": 1, "encerrada": 2}
+    lista_tratamentos.sort(key=lambda t: _ordem_status.get(t["status_trat"], 3))
+
     return {
         "consultas":       montar_meses(cons_sem),
         "exames":          montar_meses(exam_sem),

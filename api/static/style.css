@@ -542,7 +542,7 @@ body.tema-cinza .relatorio-input { background: #f5f5f5; border-color: #aaa; }
   text-transform: uppercase;
 }
 .trat-tag-ativa { background: #e8f5e9; color: #2e7d32; }
-.trat-tag-enc   { background: #f5f5f5; color: #999; }
+.trat-tag-enc   { background: #222222; color: #ffffff; font-weight: 700; }
 .trat-tag-fut   { background: #e3f2fd; color: #1565c0; }
 .lst-trat-meds  { margin: 0; }
 .lst-trat-med   { font-size: 0.8rem; font-weight: 700; color: #5a2d00; padding: 1px 0; }
